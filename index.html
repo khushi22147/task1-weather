@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weather App – Task 1</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    /* ── RESET & BASE ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0a0f1e;
+      --card:      #111827;
+      --card2:     #1a2236;
+      --accent:    #38bdf8;
+      --accent2:   #818cf8;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --danger:    #f87171;
+      --radius:    18px;
+      --shadow:    0 8px 40px rgba(0,0,0,.5);
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    /* ── HEADER ── */
+    header {
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    header h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -1px;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: .95rem;
+    }
+
+    /* ── SEARCH BAR ── */
+    .search-wrap {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 32px;
+    }
+    .search-wrap input {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: 50px;
+      border: 1.5px solid #1e2d45;
+      background: var(--card);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--accent); }
+    .search-wrap input::placeholder { color: var(--muted); }
+
+    .search-wrap button {
+      padding: 14px 28px;
+      border-radius: 50px;
+      border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: .95rem;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+    }
+    .search-wrap button:hover { opacity: .85; transform: scale(1.03); }
+    .search-wrap button:active { transform: scale(.97); }
+
+    /* ── ERROR ── */
+    #error-msg {
+      color: var(--danger);
+      font-size: .9rem;
+      margin-top: -20px;
+      margin-bottom: 16px;
+      display: none;
+    }
+
+    /* ── MAIN CARD ── */
+    #weather-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 32px;
+      display: none;
+      animation: fadeUp .4s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* city + country */
+    .city-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .city-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+    .city-country {
+      font-size: .85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .local-time {
+      font-size: .8rem;
+      color: var(--muted);
+      text-align: right;
+    }
+
+    /* big temp row */
+    .temp-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 20px 0 8px;
+    }
+    .weather-icon { width: 80px; height: 80px; }
+    .temp-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 4.5rem;
+      font-weight: 800;
+      line-height: 1;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .temp-unit { font-size: 1.6rem; color: var(--muted); vertical-align: super; }
+
+    .description {
+      color: var(--muted);
+      text-transform: capitalize;
+      font-size: 1rem;
+      margin-bottom: 24px;
+    }
+
+    /* ── STATS GRID ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .stat-box {
+      background: var(--card2);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .stat-label {
+      font-size: .72rem;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    /* ── LOADING SPINNER ── */
+    #loader {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border: 3px solid #1e2d45;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin: 24px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── FOOTER ── */
+    footer {
+      margin-top: 48px;
+      font-size: .78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 400px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .temp-val { font-size: 3.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⛅ WeatherNow</h1>
+  <p>CodTech Internship · Task 1 — API Integration</p>
+</header>
+
+<!-- Search -->
+<div class="search-wrap">
+  <input type="text" id="city-input" placeholder="Enter city name (e.g. Mumbai)" />
+  <button onclick="fetchWeather()">Search</button>
+</div>
+
+<p id="error-msg">❌ City not found. Please check the spelling.</p>
+
+<!-- Loader -->
+<div id="loader"></div>
+
+<!-- Weather Card -->
+<div id="weather-card">
+  <div class="city-row">
+    <div>
+      <div class="city-name" id="city-name">—</div>
+      <div class="city-country" id="city-country">—</div>
+    </div>
+    <div class="local-time" id="local-time">—</div>
+  </div>
+
+  <div class="temp-row">
+    <img class="weather-icon" id="weather-icon" src="" alt="weather icon"/>
+    <div>
+      <span class="temp-val" id="temperature">—</span><span class="temp-unit">°C</span>
+    </div>
+  </div>
+
+  <div class="description" id="description">—</div>
+
+  <div class="stats-grid">
+    <div class="stat-box">
+      <div class="stat-label">Feels Like</div>
+      <div class="stat-value" id="feels-like">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Humidity</div>
+      <div class="stat-value" id="humidity">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Wind Speed</div>
+      <div class="stat-value" id="wind">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Visibility</div>
+      <div class="stat-value" id="visibility">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Sunrise</div>
+      <div class="stat-value" id="sunrise">—</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-label">Sunset</div>
+      <div class="stat-value" id="sunset">—</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Data from OpenWeatherMap · Built for CodTech Full Stack Internship
+</footer>
+
+<script>
+  // ╔══════════════════════════════════════════════════════╗
+  // ║   IMPORTANT: Replace YOUR_API_KEY_HERE with your    ║
+  // ║   actual API key from openweathermap.org            ║
+  // ╚══════════════════════════════════════════════════════╝
+  const API_KEY = "25b0bd9417f60d3a223df2f395e9b761";
+
+  // Run search when user presses Enter
+  document.getElementById("city-input").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") fetchWeather();
+  });
+
+  // Main function that fetches weather data
+  async function fetchWeather() {
+    const city = document.getElementById("city-input").value.trim();
+
+    // If the input is empty, don't do anything
+    if (!city) return;
+
+    // Show loader, hide old data and errors
+    showLoader(true);
+    document.getElementById("weather-card").style.display = "none";
+    document.getElementById("error-msg").style.display   = "none";
+
+    try {
+      // 1. Build the URL using the city name and API key
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+
+      // 2. Fetch data from OpenWeatherMap
+      const response = await fetch(url);
+
+      // 3. If city not found, show an error
+      if (!response.ok) throw new Error("City not found");
+
+      // 4. Convert the response to a JavaScript object (JSON)
+      const data = await response.json();
+
+      // 5. Display the data on the page
+      displayWeather(data);
+
+    } catch (err) {
+      // Show error message if something went wrong
+      document.getElementById("error-msg").style.display = "block";
+    } finally {
+      // Always hide the loader when done
+      showLoader(false);
+    }
+  }
+
+  // This function puts the weather data into the HTML elements
+  function displayWeather(data) {
+    // City and country
+    document.getElementById("city-name").textContent    = data.name;
+    document.getElementById("city-country").textContent = data.sys.country;
+
+    // Temperature (rounded to nearest whole number)
+    document.getElementById("temperature").textContent  = Math.round(data.main.temp);
+    document.getElementById("feels-like").textContent   = Math.round(data.main.feels_like) + "°C";
+
+    // Weather description (e.g. "clear sky")
+    document.getElementById("description").textContent  = data.weather[0].description;
+
+    // Weather icon from OpenWeatherMap
+    const iconCode = data.weather[0].icon;
+    document.getElementById("weather-icon").src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+
+    // Humidity and wind
+    document.getElementById("humidity").textContent    = data.main.humidity + "%";
+    document.getElementById("wind").textContent        = data.wind.speed + " m/s";
+
+    // Visibility (convert from meters to km)
+    document.getElementById("visibility").textContent  = (data.visibility / 1000).toFixed(1) + " km";
+
+    // Sunrise and Sunset (convert UNIX timestamp to readable time)
+    document.getElementById("sunrise").textContent     = formatTime(data.sys.sunrise, data.timezone);
+    document.getElementById("sunset").textContent      = formatTime(data.sys.sunset,  data.timezone);
+
+    // Local time at the searched city
+    document.getElementById("local-time").innerHTML    = "Local time:<br>" + getLocalTime(data.timezone);
+
+    // Show the card with animation
+    const card = document.getElementById("weather-card");
+    card.style.display = "block";
+    // Reset animation
+    card.style.animation = "none";
+    card.offsetHeight;                    // force reflow
+    card.style.animation = "fadeUp .4s ease";
+  }
+
+  // Convert a UNIX timestamp + timezone offset to HH:MM AM/PM
+  function formatTime(unixTime, timezoneOffset) {
+    const date = new Date((unixTime + timezoneOffset) * 1000);
+    let hours   = date.getUTCHours();
+    let minutes = date.getUTCMinutes();
+    const ampm  = hours >= 12 ? "PM" : "AM";
+    hours       = hours % 12 || 12;
+    minutes     = minutes.toString().padStart(2, "0");
+    return `${hours}:${minutes} ${ampm}`;
+  }
+
+  // Get current local time at the searched city
+  function getLocalTime(timezoneOffset) {
+    const now = new Date();
+    const utc = now.getTime() + now.getTimezoneOffset() * 60000;
+    const cityTime = new Date(utc + timezoneOffset * 1000);
+    return cityTime.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  // Show or hide the loading spinner
+  function showLoader(show) {
+    document.getElementById("loader").style.display = show ? "block" : "none";
+  }
+</script>
+</body>
+</html>
